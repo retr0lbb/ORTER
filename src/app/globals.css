@@ -1,26 +1,60 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Styles that apply while the page's audio is playing (set by <SoundProvider>). */
+@custom-variant sound-on (&:where([data-sound="on"] *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-syncopate), sans-serif;
+  --font-sans: var(--font-inter), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@theme {
+  --color-void: #05060f;
+  --color-deep: #0b0d1f;
+  --color-island: #11121c;
+  --color-ink: #0a1030;
+  --color-text-hi: #f4f6ff;
+  --color-text-mid: #a9aecb;
+  --color-text-dim: #6b7193;
+  --color-nav: #c9ccde;
+  --color-lime: #c4ff3d;
+  --color-aqua: #3fe0ff;
+  --color-magenta: #ff3da8;
+  --color-violet: #7a5cff;
+  --color-lilac: #c8b6ff;
+  --color-ice: #a8eeff;
+  --color-bubblegum: #ffb3e6;
+  --color-glass: #ffffff12;
+  --color-glass-stroke: #ffffff26;
+
+  --tracking-label: 1.2px;
+}
+
+@layer base {
+  body {
+    @apply bg-void text-text-hi font-sans leading-[normal];
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Shared Y2K accents used across sections */
+/* Pair with `border`: paints the chrome gradient stroke. */
+@utility border-chrome {
+  border-image: linear-gradient(
+      180deg,
+      #ffffffcc 0%,
+      #9aa3b566 50%,
+      #ffffff99 100%
+    )
+    1;
+}
+
+@utility bg-orb {
+  background-image: radial-gradient(
+    ellipse 60% 60% at 35% 30%,
+    #ffffff 0%,
+    #3fe0ff 35%,
+    #7a5cff 80%,
+    #ff3da8 100%
+  );
 }
