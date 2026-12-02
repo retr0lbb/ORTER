@@ -183,7 +183,7 @@ export function TapeKeys() {
     { icon: "square", label: "Parar", onClick: stop },
   ];
   return (
-    <div className="flex gap-[3px]">
+    <div className="flex gap-0.75">
       {keys.map((key) => (
         <button
           key={key.icon}

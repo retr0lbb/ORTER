@@ -42,10 +42,10 @@ function MetaLines({
 
 export function Hero() {
   return (
-    <section id="top" className="relative h-250 overflow-hidden">
+    <section id="top" className="relative h-screen overflow-hidden">
       <ShaderCanvas
         fragment={heroOrbShader}
-        className="absolute inset-0 size-full"
+        className="absolute inset-0 w-dvw h-dvh"
         uniforms={{
           u_aqua: "#3FE0FF",
           u_magenta: "#FF3DA8",
@@ -62,41 +62,6 @@ export function Hero() {
         <div className="fixed z-100 left-0 top-0 flex items-center justify-center w-full">
           <NavIsland className="m-4"/>
         </div>
-
-        <SoundToggle className="absolute top-[38.5px] right-10" />
-
-        <div className="absolute inset-x-10 top-26 flex justify-between">
-          <MetaLines
-            lines={[
-              "SOFTWARE HOUSE PARA PEQUENOS NEGÓCIOS",
-              "SITES · AGENDA · WHATSAPP · SISTEMAS · CÂMERAS",
-            ]}
-          />
-          <MetaLines
-            className="items-end"
-            lines={[
-              "DO PRIMEIRO PAPO À ENTREGA",
-              "TUDO EM PORTUGUÊS, SEM TECNIQUÊS",
-            ]}
-          />
-        </div>
-
-        <StatusChip className="absolute top-67.5 left-250">
-          ELE ESTÁ DE OLHO NO SEU CURSOR
-        </StatusChip>
-        <StatusChip className="absolute top-112.5 left-49">
-          ATENDE NO WHATSAPP ATÉ DE MADRUGADA
-        </StatusChip>
-        <StatusChip
-          className="absolute top-130 left-262.5"
-          dotClassName="bg-magenta"
-        >
-          OTIMISMO.EXE v4.0.26
-        </StatusChip>
-
-        {sparkles.map((s) => (
-          <Sparkle key={s} className={cn("absolute", s)} />
-        ))}
 
         <div className="absolute inset-x-10 top-212.5 flex items-end justify-between">
           <h1 className="font-display text-[44px]/[48px] font-bold text-text-hi">
