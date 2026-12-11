@@ -27,18 +27,23 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
 /**
  * Full-size WebGL canvas running a fragment shader. Provides the
  * `u_resolution`, `u_time` and `u_mouse` uniforms (mouse in canvas pixels,
- * origin bottom-left, zero while the pointer is outside). Pauses offscreen.
+ * origin bottom-left). With `pointer="inside"` the mouse is zero while the
+ * pointer is outside the canvas; with `"window"` it is tracked everywhere
+ * (and may be negative). Pauses offscreen. Under `prefers-reduced-motion`
+ * `u_time` stays at zero, so only the pointer moves the scene.
  */
 export function ShaderCanvas({
   fragment,
   uniforms = {},
   pixelRatio = 1.5,
+  pointer = "inside",
   className,
 }: {
   fragment: string;
   uniforms?: ShaderUniforms;
   /** Upper bound for devicePixelRatio. */
   pixelRatio?: number;
+  pointer?: "inside" | "window";
   className?: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -128,17 +133,23 @@ export function ShaderCanvas({
         e.clientX <= rect.right &&
         e.clientY >= rect.top &&
         e.clientY <= rect.bottom;
-      mouse[0] = inside ? (e.clientX - rect.left) * ratio() : 0;
-      mouse[1] = inside ? (rect.bottom - e.clientY) * ratio() : 0;
+      const track = inside || pointer === "window";
+      // Keep a tracked point off exact (0,0), which shaders read as "no pointer".
+      mouse[0] = track ? (e.clientX - rect.left) * ratio() || 0.5 : 0;
+      mouse[1] = track ? (rect.bottom - e.clientY) * ratio() || 0.5 : 0;
     };
     window.addEventListener("pointermove", onPointerMove);
 
     let frame = 0;
     let visible = false;
     const start = performance.now();
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const draw = () => {
       gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.uniform1f(uTime, (performance.now() - start) / 1000);
+      gl.uniform1f(
+        uTime,
+        reducedMotion.matches ? 0 : (performance.now() - start) / 1000,
+      );
       gl.uniform2f(uMouse, mouse[0], mouse[1]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (visible) frame = requestAnimationFrame(draw);
@@ -157,7 +168,7 @@ export function ShaderCanvas({
       window.removeEventListener("pointermove", onPointerMove);
       gl.deleteProgram(program);
     };
-  }, [fragment, uniformsKey, pixelRatio]);
+  }, [fragment, uniformsKey, pixelRatio, pointer]);
 
   return <canvas ref={ref} className={className} />;
 }

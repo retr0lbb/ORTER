@@ -1,75 +1,79 @@
+import { DitherBackground } from "@/components/dither-background";
+import { NavIsland } from "@/components/nav-island";
 import { ShaderCanvas } from "@/components/shader-canvas";
-import { SoundToggle } from "@/components/sound";
 import { PrimaryButton } from "@/components/ui/button";
-import { Sparkle } from "@/components/ui/sparkle";
-import { StatusChip } from "@/components/ui/tags";
-import { cn } from "@/lib/cn";
-import { heroOrbShader } from "@/shaders/hero-orb";
-import { NavIsland } from "../nav-island";
-
-
-
-const sparkles = [
-  "left-[560px] top-[200px] size-[30px] fill-white",
-  "left-[905px] top-[170px] size-[20px] fill-ice",
-  "left-[340px] top-[340px] size-[22px] fill-lilac",
-  "left-[1240px] top-[420px] size-[36px] fill-white",
-  "left-[150px] top-[650px] size-[17px] fill-bubblegum",
-  "left-[1300px] top-[210px] size-[17px] fill-ice",
-  "left-[620px] top-[580px] size-[14px] fill-white",
-];
-
-
-function MetaLines({
-  lines,
-  className,
-}: {
-  lines: [string, string];
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex flex-col gap-1.5 font-mono text-[11px] tracking-label",
-        className,
-      )}
-    >
-      <p className="text-text-hi">{lines[0]}</p>
-      <p className="text-text-mid">{lines[1]}</p>
-    </div>
-  );
-}
+import { heroEyeShader } from "@/shaders/hero-eye";
 
 export function Hero() {
   return (
-    <section id="top" className="relative h-screen overflow-hidden">
-      <ShaderCanvas
-        fragment={heroOrbShader}
-        className="absolute inset-0 w-dvw h-dvh"
-        uniforms={{
-          u_aqua: "#3FE0FF",
-          u_magenta: "#FF3DA8",
-          u_iris: "#C4FF3D",
-          u_orbY: 0.14,
-          u_orbR: 0.5,
-          u_horizon: -0.07,
-          u_speed: 1.5,
-          u_chrome: 0.6,
-        }}
-      />
+    <section
+      id="top"
+      className="relative overflow-hidden pt-[104px] pb-14 md:pt-32 md:pb-[88px]"
+    >
+      <DitherBackground />
 
-      <div className="relative mx-auto h-full max-w-360">
-        <div className="fixed z-100 left-0 top-0 flex items-center justify-center w-full">
-          <NavIsland className="m-4"/>
+      <div className="fixed inset-x-0 top-4 z-100 flex justify-center px-4">
+        <NavIsland />
+      </div>
+
+      <div className="relative mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-6 gap-y-10 px-5 md:gap-y-12 md:px-6">
+        <div className="flex min-w-0 flex-[1_1_100%] flex-col gap-7 md:flex-[1_1_460px]">
+          <h1 className="font-display text-[38px]/[1.08] font-extrabold tracking-[-0.03em] text-balance md:text-[clamp(34px,5vw,60px)]/[1.06]">
+            Software sob medida, do primeiro papo à entrega.
+          </h1>
+          <p className="max-w-[540px] text-[17px]/[1.55] text-text-mid md:text-[20px]/[1.55]">
+            Da automação no WhatsApp ao software de alto desempenho em Rust, uma
+            equipe só cuida de tudo. Você conta o problema em português claro. A
+            parte técnica fica com a gente.
+          </p>
+          <div className="flex flex-col gap-5 pt-1 md:flex-row md:flex-wrap md:items-center md:gap-x-7">
+            <PrimaryButton
+              href="#contato"
+              className="max-md:w-full max-md:justify-between"
+            >
+              Chamar no WhatsApp
+            </PrimaryButton>
+            <a
+              href="#trabalhos"
+              className="self-start border-b border-lime pb-[3px] text-[16px] font-medium transition-colors hover:text-lime focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-lime md:self-auto"
+            >
+              Ver o que já construímos
+            </a>
+          </div>
         </div>
 
-        <div className="absolute inset-x-10 top-212.5 flex items-end justify-between">
-          <h1 className="font-display text-[44px]/[48px] font-bold text-text-hi">
-            O futuro que prometeram,
-            <br />
-            feito pro seu negócio.
-          </h1>
-          <PrimaryButton href="#contato">Vamos marcar 20 min</PrimaryButton>
+        <div className="flex min-w-0 flex-[1_1_100%] flex-col items-center gap-5 md:flex-[1_1_400px]">
+          <div
+            data-dither-anchor
+            role="img"
+            aria-label="Um olho cromado cuja íris acompanha o cursor"
+            className="aspect-square w-[min(540px,100%)]"
+          >
+            <ShaderCanvas
+              fragment={heroEyeShader}
+              pointer="window"
+              pixelRatio={2}
+              className="size-full"
+              uniforms={{
+                u_aqua: "#3FE0FF",
+                u_violet: "#7A5CFF",
+                u_magenta: "#FF3DA8",
+                u_iris: "#C4FF3D",
+                u_orbR: 0.73,
+                u_ringR: 0.41,
+                u_chrome: 0.6,
+              }}
+            />
+          </div>
+          <span className="glass inline-flex items-center gap-[10px] rounded-full px-4 py-[9px] text-[13px] font-medium">
+            <span className="size-[7px] rounded-full bg-lime" />
+            <span className="pointer-coarse:hidden">
+              Ele está de olho no seu cursor
+            </span>
+            <span className="hidden pointer-coarse:inline">
+              Ele acompanha o seu dedo
+            </span>
+          </span>
         </div>
       </div>
     </section>

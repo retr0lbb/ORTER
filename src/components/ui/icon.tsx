@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
+// Default size is wrapped in :where() (zero specificity) so any size class
+// passed in className wins.
 // Lucide icon geometry (24×24, 2px stroke), inlined to avoid an icon dependency.
 const paths = {
   "arrow-up-right": (
@@ -23,6 +25,70 @@ const paths = {
   ),
   "chevron-down": <path d="m6 9 6 6 6-6" />,
   minus: <path d="M5 12h14" />,
+  // Thin-line service icons from the design (draw at 1.7 stroke).
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" />
+    </>
+  ),
+  "message-square": (
+    <>
+      <path d="M4 5h16v11H9l-5 4z" />
+      <path d="M8 9.5h8M8 12.5h5" />
+    </>
+  ),
+  layers: (
+    <>
+      <path d="M12 3l9 5-9 5-9-5z" />
+      <path d="M3 13l9 5 9-5" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M3 8h4l2-3h6l2 3h4v11H3z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  // Step icons from the design (draw at 1.7 stroke).
+  "file-text": (
+    <>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M14 3v5h5M9 13h7M9 17h5" />
+    </>
+  ),
+  wrench: (
+    <path
+      d="M14 6a4 4 0 0 0 5 5l-9 9a2.5 2.5 0 0 1-3.5-3.5l9-9z"
+      transform="translate(-1 0)"
+    />
+  ),
+  "check-circle": (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 12.5l3 3 5-6" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="1.8" />
+      <path d="M21 16l-5-5-8 9" />
+    </>
+  ),
+  cpu: (
+    <>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+      <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+    </>
+  ),
+  menu: (
+    <>
+      <path d="M4 7h16" />
+      <path d="M4 12h16" />
+      <path d="M4 17h16" />
+    </>
+  ),
   square: <rect width="18" height="18" x="3" y="3" rx="2" />,
   x: (
     <>
@@ -72,6 +138,13 @@ const paths = {
     </>
   ),
   play: <path d="M6 3l14 9-14 9V3Z" />,
+  volume: (
+    <>
+      <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M19 5a10 10 0 0 1 0 14" />
+    </>
+  ),
   pause: (
     <>
       <rect x="14" y="4" width="4" height="16" rx="1" />
@@ -84,9 +157,11 @@ export type IconName = keyof typeof paths;
 
 export function Icon({
   name,
+  strokeWidth = 2,
   className,
 }: {
   name: IconName;
+  strokeWidth?: number;
   className?: string;
 }) {
   return (
@@ -94,11 +169,11 @@ export function Icon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={cn("size-[14px] shrink-0", className)}
+      className={cn("shrink-0 [:where(&)]:size-[14px]", className)}
     >
       {paths[name]}
     </svg>

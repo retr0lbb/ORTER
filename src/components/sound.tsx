@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Icon, type IconName } from "@/components/ui/icon";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 
 type Sound = {
@@ -54,6 +54,13 @@ export function SoundProvider({
   useEffect(() => {
     if (audio.current) audio.current.volume = volume;
   }, [volume]);
+
+  // The metadata can load before hydration attaches the listener below,
+  // so pick up a duration that is already known.
+  useEffect(() => {
+    const d = audio.current?.duration;
+    if (d && Number.isFinite(d)) setDuration(d);
+  }, []);
 
   const play = useCallback(() => {
     audio.current?.play().catch(() => setPlaying(false));
@@ -99,7 +106,10 @@ export function SoundProvider({
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onDurationChange={(e) => {
+          const d = e.currentTarget.duration;
+          if (Number.isFinite(d)) setDuration(d);
+        }}
       />
       <div data-sound={playing ? "on" : "off"} className="contents">
         {children}
@@ -153,78 +163,134 @@ export function SoundToggle({ className }: { className?: string }) {
   );
 }
 
-const keyBase =
-  "flex h-[32px] w-[44px] items-center justify-center rounded-[2px] border border-black/40 text-[#1A1D26]";
-const keyUp =
-  "border-b-4 bg-linear-to-b from-[#FAFBFC] to-[#C9CED7] active:border-b active:border-t-3";
-const keyDown = "border-t-3 bg-linear-to-b from-[#A9AFBB] to-[#CDD2DA]";
-
-/** Walkman piano keys: back, play, pause, forward, stop. */
-export function TapeKeys() {
-  const { playing, play, pause, stop, seek } = useSound();
-  const keys: {
-    icon: IconName;
-    label: string;
-    onClick: () => void;
-    down?: boolean;
-  }[] = [
-    {
-      icon: "skip-back",
-      label: "Voltar 10 segundos",
-      onClick: () => seek(-10),
-    },
-    { icon: "play", label: "Tocar", onClick: play, down: playing },
-    { icon: "pause", label: "Pausar", onClick: pause },
-    {
-      icon: "skip-forward",
-      label: "Avançar 10 segundos",
-      onClick: () => seek(10),
-    },
-    { icon: "square", label: "Parar", onClick: stop },
-  ];
-  return (
-    <div className="flex gap-0.75">
-      {keys.map((key) => (
-        <button
-          key={key.icon}
-          type="button"
-          aria-label={key.label}
-          aria-pressed={key.icon === "play" ? playing : undefined}
-          onClick={key.onClick}
-          className={cn(keyBase, key.down ? keyDown : keyUp)}
-        >
-          <Icon name={key.icon} className="size-3.25" />
-        </button>
-      ))}
-    </div>
-  );
-}
-
 const mmss = (s: number) =>
   `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export function TapeCounter({ className }: { className?: string }) {
-  const { time, duration } = useSound();
-  return (
-    <span className={className}>
-      {mmss(time)} / {mmss(duration)}
-    </span>
-  );
-}
+// Equalizer bars: animation while playing, resting height while paused.
+const bars = [
+  { anim: "animate-[eq_0.9s_ease-in-out_infinite]", rest: "scale-y-40" },
+  {
+    anim: "animate-[eq_0.7s_ease-in-out_-0.3s_infinite]",
+    rest: "scale-y-75",
+  },
+  {
+    anim: "animate-[eq_1.1s_ease-in-out_-0.6s_infinite]",
+    rest: "scale-y-55",
+  },
+];
 
-/** VOL slider styled as the walkman's track and knob. */
-export function TapeVolume() {
-  const { volume, setVolume } = useSound();
+const roundButton =
+  "flex shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime";
+
+/**
+ * Flat player for the site's track: title, elapsed time and a thin progress
+ * line on top; back 10s, play/pause, forward 10s and volume below. The three
+ * bars by the title move only while the music plays.
+ */
+export function MiniPlayer({ className }: { className?: string }) {
+  const { playing, time, duration, volume, toggle, seek, setVolume } =
+    useSound();
+  const progress = duration ? Math.min(time / duration, 1) : 0;
+
   return (
-    <input
-      type="range"
-      min={0}
-      max={1}
-      step={0.01}
-      value={volume}
-      onChange={(e) => setVolume(Number(e.target.value))}
-      aria-label="Volume"
-      className="h-[14px] w-[110px] cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:h-[14px] [&::-moz-range-thumb]:w-[10px] [&::-moz-range-thumb]:rounded-[1px] [&::-moz-range-thumb]:border [&::-moz-range-thumb]:border-black/50 [&::-moz-range-thumb]:bg-linear-to-b [&::-moz-range-thumb]:from-white [&::-moz-range-thumb]:to-[#B9BEC8] [&::-moz-range-track]:h-[6px] [&::-moz-range-track]:rounded-[1px] [&::-moz-range-track]:border-b [&::-moz-range-track]:border-white/40 [&::-moz-range-track]:bg-[#1A1D26] [&::-webkit-slider-runnable-track]:h-[6px] [&::-webkit-slider-runnable-track]:rounded-[1px] [&::-webkit-slider-runnable-track]:border-b [&::-webkit-slider-runnable-track]:border-white/40 [&::-webkit-slider-runnable-track]:bg-[#1A1D26] [&::-webkit-slider-thumb]:-mt-[4px] [&::-webkit-slider-thumb]:h-[14px] [&::-webkit-slider-thumb]:w-[10px] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-[1px] [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-black/50 [&::-webkit-slider-thumb]:bg-linear-to-b [&::-webkit-slider-thumb]:from-white [&::-webkit-slider-thumb]:to-[#B9BEC8]"
-    />
+    <div
+      className={cn(
+        "flex flex-col gap-4 rounded-[4px] border border-divider bg-island p-4",
+        className,
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="flex h-4 shrink-0 items-end gap-[2px]"
+        >
+          {bars.map((bar) => (
+            <span
+              key={bar.anim}
+              className={cn(
+                "h-full w-[3px] origin-bottom rounded-full",
+                playing
+                  ? cn(bar.anim, "bg-text-hi motion-reduce:animate-none")
+                  : cn(bar.rest, "bg-text-mid"),
+              )}
+            />
+          ))}
+        </span>
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate text-[15px]/[1.3] font-semibold text-text-hi">
+            Night Drive (Aero Mix)
+          </span>
+          <span className="text-[13px]/[1.4] text-text-mid tabular-nums">
+            Som do site · {mmss(time)} / {mmss(duration)}
+          </span>
+        </div>
+      </div>
+
+      <div aria-hidden="true" className="h-[3px] rounded-full bg-white/10">
+        <div
+          className="h-full origin-left rounded-full bg-text-hi"
+          style={{ transform: `scaleX(${progress})` }}
+        />
+      </div>
+
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Voltar 10 segundos"
+            onClick={() => seek(-10)}
+            className={cn(
+              roundButton,
+              "size-9 text-text-mid hover:bg-white/8 hover:text-text-hi",
+            )}
+          >
+            <Icon name="skip-back" className="size-[15px]" />
+          </button>
+          <button
+            type="button"
+            aria-label={playing ? "Pausar música" : "Tocar música"}
+            aria-pressed={playing}
+            onClick={toggle}
+            className={cn(
+              roundButton,
+              "size-11 bg-text-hi text-void hover:bg-white",
+            )}
+          >
+            <Icon
+              name={playing ? "pause" : "play"}
+              className={cn(
+                "size-[16px] fill-current",
+                !playing && "translate-x-px",
+              )}
+            />
+          </button>
+          <button
+            type="button"
+            aria-label="Avançar 10 segundos"
+            onClick={() => seek(10)}
+            className={cn(
+              roundButton,
+              "size-9 text-text-mid hover:bg-white/8 hover:text-text-hi",
+            )}
+          >
+            <Icon name="skip-forward" className="size-[15px]" />
+          </button>
+        </div>
+
+        <label className="flex items-center gap-2 text-text-mid">
+          <Icon name="volume" className="size-[16px]" />
+          <span className="sr-only">Volume</span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={volume}
+            onChange={(e) => setVolume(Number(e.target.value))}
+            className="h-4 w-24 cursor-pointer appearance-none bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-text-hi [&::-moz-range-track]:h-[3px] [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-white/15 [&::-webkit-slider-runnable-track]:h-[3px] [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-white/15 [&::-webkit-slider-thumb]:-mt-[4.5px] [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-text-hi"
+          />
+        </label>
+      </div>
+    </div>
   );
 }

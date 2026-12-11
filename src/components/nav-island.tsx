@@ -1,45 +1,110 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { Logo } from "./ui/logo";
 import { Icon } from "./ui/icon";
+import { Logo } from "./ui/logo";
 
 const links = [
-  { label: "Serviços", href: "#servicos", menu: true },
-  { label: "Trabalhos", href: "#trabalhos", active: true },
-  { label: "Sobre", href: "#sobre" },
-  { label: "Parceiros", href: "#parceiros" },
-  { label: "Contato", href: "#contato" },
+  { label: "Serviços", href: "#servicos" },
+  { label: "Trabalhos", href: "#trabalhos" },
+  { label: "Como trabalhamos", href: "#como-trabalhamos" },
 ];
 
+const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-lime";
+
+const item = cn(
+  "flex h-9 items-center rounded-[10px] px-[14px] text-[15px] font-medium text-nav transition-colors hover:bg-white/8 hover:text-text-hi",
+  focusRing,
+);
+
+/**
+ * Fixed, floating glass island. Desktop: logo, section links and the green
+ * "Contato" pill. Mobile: logo, "Contato" and a menu button.
+ *
+ * The mobile menu panel is a sibling of the island, not a child: an element
+ * with backdrop-filter becomes a backdrop root, so a blurred panel inside it
+ * could only blur the island, never the page behind.
+ */
 export function NavIsland({ className }: { className?: string }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
   return (
-    <nav
-      className={cn(
-        "flex items-center gap-[2px] rounded-2xl bg-island/90 p-[6px] shadow-[0_12px_32px_#00000066] outline-1 -outline-offset-1 outline-white/8 backdrop-blur-[12px]",
-        className,
-      )}
-    >
-      <a href="#top" className="rounded-[12px] py-[6px] pr-[14px] pl-[8px]">
-        <Logo size="sm" />
-      </a>
-      {links.map((link) => (
+    <div ref={rootRef} className={cn("relative", className)}>
+      <nav
+        aria-label="Principal"
+        className="glass-island relative flex h-12 items-center gap-1 rounded-[20px] p-[6px]"
+      >
+        <a href="#top" className={cn(item, "pr-[14px] pl-[10px]")}>
+          <Logo size="sm" />
+        </a>
+        {links.map((link) => (
+          <a
+            key={link.href}
+            href={link.href}
+            className={cn(item, "max-md:hidden")}
+          >
+            {link.label}
+          </a>
+        ))}
         <a
-          key={link.label}
-          href={link.href}
-          aria-current={link.active ? "page" : undefined}
+          href="#contato"
           className={cn(
-            "flex items-center gap-[6px] rounded-[10px] px-[16px] py-[11px] text-[15px] font-medium transition-colors",
-            link.active ? "bg-glass text-text-hi" : "text-nav hover:bg-white/5",
+            "flex h-9 items-center rounded-[12px] bg-white/8 px-4 text-[15px] font-semibold text-lime shadow-[inset_0_1px_0_#ffffff2e] transition-colors hover:bg-white/12",
+            focusRing,
           )}
         >
-          {link.label}
-          {link.menu && <Icon name="chevron-down" className="text-text-dim" />}
+          Contato
         </a>
-      ))}
-      <div className="flex items-center gap-[6px] rounded-[10px] bg-white/5 px-[16px] py-[11px] text-[14px]">
-        <span className="font-semibold text-text-hi">PT</span>
-        <span className="text-text-dim">/</span>
-        <span className="font-medium text-text-mid">EN</span>
+        <button
+          type="button"
+          aria-label={open ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={open}
+          aria-controls={menuId}
+          onClick={() => setOpen((v) => !v)}
+          className={cn(item, "cursor-pointer px-[10px] md:hidden")}
+        >
+          <Icon name={open ? "x" : "menu"} className="size-5" />
+        </button>
+      </nav>
+
+      <div
+        id={menuId}
+        hidden={!open}
+        className="glass-island absolute top-[calc(100%+12px)] right-0 w-56 rounded-[18px] p-[6px] md:hidden"
+      >
+        <div className="flex flex-col gap-1">
+          {links.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              onClick={() => setOpen(false)}
+              className={item}
+            >
+              {link.label}
+            </a>
+          ))}
+        </div>
       </div>
-    </nav>
+    </div>
   );
 }

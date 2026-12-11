@@ -1,82 +1,63 @@
 import Image from "next/image";
 import { Icon } from "@/components/ui/icon";
-import { PlaceholderTag, Tag } from "@/components/ui/tags";
-import { cn } from "@/lib/cn";
+import { PlaceholderTag } from "@/components/ui/tags";
 
 export type Project = {
-  client: string;
-  title: string;
+  /** Service category shown above the name, e.g. "Atendimento". */
+  category: string;
+  name: string;
   description: string;
-  tags: string[];
-  service: string;
-  image: string;
-  /** Tailwind height class for the image, e.g. "h-[460px]". */
-  imageHeight: string;
-  featured?: boolean;
+  result: string;
+  /** Screenshot or photo (shown at 4:3, cropped to fill). Empty = placeholder slot. */
+  image?: string;
+  /** Honesty tag until the project is real and approved by the client. */
+  tag?: "PLACEHOLDER" | "A CONFIRMAR";
 };
 
 export function ProjectCard({ project }: { project: Project }) {
   return (
-    <article className="group relative flex w-full flex-col gap-[14px] overflow-hidden rounded-[4px] border border-glass-stroke bg-deep pb-5 hover:border-chrome">
-      <div
-        className={cn(
-          "relative w-full overflow-hidden p-3",
-          project.imageHeight,
+    <article
+      data-cursor="Ver Projeto"
+      className="flex min-w-0 flex-col overflow-hidden rounded-sm border border-divider bg-deep transition-[border-color,box-shadow] duration-200 hover:border-lime hover:shadow-[0_0_0_1px_#c4ff3d,0_0_28px_-4px_#c4ff3d59] motion-reduce:transition-none"
+    >
+      <div className="relative aspect-4/3 w-full border-b border-divider bg-island">
+        {project.image ? (
+          <Image
+            src={project.image}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 384px, (min-width: 640px) 50vw, 100vw"
+            className="object-cover"
+          />
+        ) : (
+          <div className="flex size-full flex-col items-center justify-center gap-2.5 text-[14px] text-text-mid">
+            <Icon
+              name="image"
+              strokeWidth={1.6}
+              className="size-7 text-white/35"
+            />
+            Tela ou foto do projeto
+          </div>
         )}
-      >
-        <Image
-          src={project.image}
-          alt=""
-          fill
-          sizes="340px"
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-        />
-        {project.featured && (
-          <span className="relative flex w-fit items-center gap-[6px] rounded-[2px] bg-void/80 px-[10px] py-[6px] font-mono text-[10px] tracking-label text-text-hi backdrop-blur-[6px]">
-            <span className="size-[6px] rounded-full bg-aqua" />
-            EXEMPLO ILUSTRATIVO
-          </span>
-        )}
-        <span className="absolute top-1/2 left-1/2 flex size-[96px] -translate-1/2 scale-75 flex-col items-center justify-center gap-[4px] rounded-full bg-lime text-void opacity-0 transition duration-300 group-hover:scale-100 group-hover:opacity-100">
-          <span className="text-center font-mono text-[10px]/[12px] font-bold tracking-label">
-            VER
-            <br />
-            EXEMPLO
-          </span>
-          <Icon name="arrow-up-right" />
-        </span>
       </div>
 
-      <div className="flex flex-col gap-3 px-[18px] pt-1">
-        <div className="flex items-start justify-between">
-          <span className="font-mono text-[10px] tracking-label text-text-hi">
-            {project.client}
-          </span>
-          <PlaceholderTag>EXEMPLO</PlaceholderTag>
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex items-center justify-between gap-3 text-[13px] font-semibold text-text-mid">
+          <span>{project.category}</span>
+          {project.tag && <PlaceholderTag>{project.tag}</PlaceholderTag>}
         </div>
-        <h3 className="text-[18px]/[23px] font-semibold tracking-[-0.3px] text-text-hi">
-          {project.title}
+
+        <h3 className="font-display text-[18px]/[1.3] font-bold tracking-[-0.02em] text-balance">
+          {project.name}
         </h3>
-        <p className="text-[14px]/[22px] text-text-mid">
+
+        <p className="text-[15px]/[1.55] text-text-mid">
           {project.description}
         </p>
-        <div className="flex gap-1">
-          {project.tags.map((tag) => (
-            <Tag key={tag}>{tag}</Tag>
-          ))}
-        </div>
-        <div className="flex items-center justify-between border-t border-glass-stroke pt-3">
-          <span className="font-display text-[13px] font-bold text-text-hi">
-            {project.service}
-          </span>
-          <a
-            href="#contato"
-            aria-label={`Ver exemplo: ${project.title}`}
-            className="flex size-[28px] items-center justify-center rounded-[2px] text-text-hi outline-1 -outline-offset-1 outline-glass-stroke transition-colors group-hover:bg-white group-hover:text-ink group-hover:outline-0"
-          >
-            <Icon name="arrow-up-right" />
-          </a>
-        </div>
+
+        <p className="mt-auto pt-1 text-[14px]/[1.45] font-semibold text-lime">
+          Resultado: {project.result}
+        </p>
       </div>
     </article>
   );

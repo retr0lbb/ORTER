@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-/** Reversed cell marking unconfirmed facts (example projects, handles, images). */
+/**
+ * Honesty tag: light cell, dark text, 10px. Marks anything not yet real
+ * ("PLACEHOLDER") or not yet verified ("A CONFIRMAR").
+ */
 export function PlaceholderTag({
   children = "PLACEHOLDER",
   className,
@@ -12,7 +15,7 @@ export function PlaceholderTag({
   return (
     <span
       className={cn(
-        "inline-flex w-fit shrink-0 items-center rounded-[2px] bg-text-hi px-[6px] py-[3px] font-mono text-[9px] font-bold uppercase tracking-[1px] text-void",
+        "inline-flex w-fit shrink-0 items-center rounded-[2px] bg-text-hi px-[6px] py-[3px] text-[10px]/[1.2] font-bold uppercase tracking-[0.08em] text-void",
         className,
       )}
     >

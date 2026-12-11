@@ -4,18 +4,21 @@ import { Icon } from "./icon";
 
 const primarySizes = {
   lg: {
-    root: "gap-[14px] py-[18px] pr-[20px] pl-[28px] text-[16px] shadow-[0_0_40px_#C4FF3D66]",
-    orb: "size-[28px]",
+    root: "gap-[14px] py-[18px] pr-[20px] pl-[28px] text-[17px]",
+    orb: "size-[30px]",
     icon: "size-[14px]",
   },
   md: {
-    root: "gap-[12px] py-[16px] pr-[18px] pl-[26px] text-[15px] shadow-[0_0_40px_#C4FF3D55]",
+    root: "gap-[12px] py-[16px] pr-[18px] pl-[26px] text-[15px]",
     orb: "size-[26px]",
     icon: "size-[13px]",
   },
 };
 
-/** The one lime action: label plus a void orb holding a lime arrow. */
+/**
+ * The one green action per screen: flat fill, 4px corners, no glow, and a
+ * void orb holding a green arrow. Lifts 2px and lightens on hover.
+ */
 export function PrimaryButton({
   size = "lg",
   className,
@@ -26,7 +29,7 @@ export function PrimaryButton({
   return (
     <a
       className={cn(
-        "group inline-flex w-fit items-center rounded-[4px] bg-lime font-semibold text-void transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-lime",
+        "inline-flex w-fit items-center rounded-[4px] bg-lime font-semibold text-void transition-[translate,scale,background-color] duration-150 ease-out hover:-translate-y-0.5 hover:bg-lime-hover active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-lime motion-reduce:transition-none",
         s.root,
         className,
       )}
@@ -35,14 +38,11 @@ export function PrimaryButton({
       {children}
       <span
         className={cn(
-          "flex items-center justify-center rounded-full bg-void text-lime",
+          "flex shrink-0 items-center justify-center rounded-full bg-void text-lime",
           s.orb,
         )}
       >
-        <Icon
-          name="arrow-up-right"
-          className={cn("transition-transform group-hover:rotate-45", s.icon)}
-        />
+        <Icon name="arrow-up-right" className={s.icon} />
       </span>
     </a>
   );

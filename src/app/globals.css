@@ -4,21 +4,22 @@
 @custom-variant sound-on (&:where([data-sound="on"] *));
 
 @theme inline {
-  --font-display: var(--font-syncopate), sans-serif;
+  --font-display: var(--font-manrope), sans-serif;
   --font-sans: var(--font-inter), sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
 }
 
 @theme {
-  --color-void: #05060f;
-  --color-deep: #0b0d1f;
-  --color-island: #11121c;
+  --color-void: #07050c;
+  --color-deep: #0d0a14;
+  --color-island: #110e19;
   --color-ink: #0a1030;
-  --color-text-hi: #f4f6ff;
-  --color-text-mid: #a9aecb;
+  --color-text-hi: #f4f3fa;
+  --color-text-mid: #aba8bd;
   --color-text-dim: #6b7193;
-  --color-nav: #c9ccde;
+  --color-nav: #cbc8da;
   --color-lime: #c4ff3d;
+  --color-lime-hover: #d4ff6b;
   --color-aqua: #3fe0ff;
   --color-magenta: #ff3da8;
   --color-violet: #7a5cff;
@@ -27,6 +28,7 @@
   --color-bubblegum: #ffb3e6;
   --color-glass: #ffffff12;
   --color-glass-stroke: #ffffff26;
+  --color-divider: #ffffff1f;
 
   --tracking-label: 1.2px;
 }
@@ -57,4 +59,97 @@
     #7a5cff 80%,
     #ff3da8 100%
   );
+}
+
+/* Frosted glass (nav island, eye chip, cards, icon tiles): dark base, 28px blur,
+   fine grain and a 1px top light. Corners come from the element. */
+@utility glass {
+  background-color: #141020cc;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29' opacity='.55'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #ffffff14 0%, #ffffff05 45%, #ffffff0a 100%);
+  background-size: 180px 180px, 100% 100%;
+  background-blend-mode: soft-light, normal;
+  border: 1px solid #ffffff1f;
+  backdrop-filter: blur(28px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 #ffffff38,
+    inset 0 -1px 0 #ffffff0d,
+    inset 0 0 0 1px #ffffff05,
+    0 14px 34px #00000073;
+}
+
+/* Clear glass for the nav island: a see-through tinted base under a strong
+   blur, a soft light spot from above, a faint fine grain (::before) and a rim
+   of light that is bright on top and fades down the sides (::after). Give the
+   element a position (relative/absolute/fixed) so both layers anchor to it.
+   Corners come from the element. */
+@utility glass-island {
+  isolation: isolate;
+  background-color: #14102059;
+  background-image:
+    radial-gradient(120% 160% at 50% -60%, #ffffff24 0%, #ffffff00 55%),
+    linear-gradient(180deg, #ffffff0f 0%, #ffffff00 50%, #ffffff08 100%);
+  border: 1px solid transparent;
+  backdrop-filter: blur(32px) saturate(190%) brightness(1.08);
+  box-shadow:
+    inset 0 1px 1px #ffffff26,
+    inset 0 -8px 16px -12px #ffffff14,
+    0 12px 32px #00000059,
+    0 2px 6px #00000033;
+
+  /* Grain: fine, low-contrast, barely there. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+    mix-blend-mode: soft-light;
+    opacity: 0.18;
+  }
+
+  /* Rim light: a 1px gradient ring, brightest along the top edge. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      #ffffff59 0%,
+      #ffffff1a 35%,
+      #ffffff0a 70%,
+      #ffffff1f 100%
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+}
+
+/* <LiquidCursor> sets data-liquid-cursor on <html> while it runs; only then
+   is the native cursor hidden over its targets. */
+@layer base {
+  [data-liquid-cursor] [data-cursor],
+  [data-liquid-cursor] [data-cursor] * {
+    cursor: none;
+  }
+}
+
+/* Mini player equalizer bars. */
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
 }
