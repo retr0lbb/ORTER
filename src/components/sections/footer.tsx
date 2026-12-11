@@ -2,7 +2,6 @@ import { MiniPlayer } from "@/components/sound";
 import { GlassButton, PrimaryButton } from "@/components/ui/button";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
-import { PlaceholderTag } from "@/components/ui/tags";
 
 const linkColumns = [
   {
@@ -68,7 +67,6 @@ export function Footer() {
                   <Icon name={s.icon} className="size-4" />
                 </GlassButton>
               ))}
-              <PlaceholderTag className="ml-1" />
             </div>
           </div>
 
