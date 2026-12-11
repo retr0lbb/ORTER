@@ -10,7 +10,7 @@ export function Hero() {
       id="top"
       className="relative overflow-hidden pt-[104px] pb-14 md:pt-32 md:pb-[88px]"
     >
-      <DitherBackground />
+      <DitherBackground cell={3} pitch={5} maxDensity={0.85} reach={1.25} />
 
       <div className="fixed inset-x-0 top-4 z-100 flex justify-center px-4">
         <NavIsland />

@@ -48,7 +48,7 @@ const socials: { icon: IconName; label: string }[] = [
  */
 export function Footer() {
   return (
-    <footer className="border-t border-divider bg-deep">
+    <footer id="contato" className="border-t border-divider bg-deep">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-12 px-5 pt-16 pb-8 md:gap-16 md:px-6 md:pt-24">
         <div className="grid gap-12 md:grid-cols-2 md:gap-x-10 xl:flex xl:items-start xl:justify-between xl:gap-8">
           <div className="flex max-w-[320px] flex-col gap-5">

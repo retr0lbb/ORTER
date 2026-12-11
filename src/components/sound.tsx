@@ -118,46 +118,59 @@ export function SoundProvider({
   );
 }
 
-// 6×3 dot matrix (1 = lit while playing).
-const soundDots = ["010110", "111111", "101101"];
-const flicker = [
-  "animate-[pulse_0.6s_ease-in-out_infinite]",
-  "animate-[pulse_0.9s_ease-in-out_infinite]",
-  "animate-[pulse_0.45s_ease-in-out_infinite]",
+// Sound-wave toggle bars: each plays its own rhythm while on. Off, they keep
+// a low, uneven wave (so it never reads as a "more" ellipsis) that rises a
+// little on hover.
+const wave = [
+  {
+    anim: "animate-[eq_0.8s_ease-in-out_infinite]",
+    rest: "scale-y-30 group-hover:scale-y-45",
+  },
+  {
+    anim: "animate-[eq_1.1s_ease-in-out_-0.4s_infinite]",
+    rest: "scale-y-55 group-hover:scale-y-85",
+  },
+  {
+    anim: "animate-[eq_0.7s_ease-in-out_-0.2s_infinite]",
+    rest: "scale-y-40 group-hover:scale-y-60",
+  },
+  {
+    anim: "animate-[eq_1s_ease-in-out_-0.7s_infinite]",
+    rest: "scale-y-20 group-hover:scale-y-30",
+  },
 ];
 
-/** Corner "SOM [LIGADO]" toggle. */
+/**
+ * Music on/off as a tiny sound wave instead of a play icon. Off, the four
+ * bars sit still in a low, dimmed wave (hover lifts it a little); on, they
+ * dance to their own rhythms.
+ */
 export function SoundToggle({ className }: { className?: string }) {
   const { playing, toggle } = useSound();
+  const label = playing ? "Desligar música" : "Ligar música";
   return (
     <button
       type="button"
       onClick={toggle}
       aria-pressed={playing}
-      aria-label={playing ? "Desligar som" : "Ligar som"}
-      className={cn("flex items-center gap-[10px]", className)}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "group flex h-9 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] transition-colors hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-lime",
+        playing ? "text-text-hi" : "text-nav/70 hover:text-text-hi",
+        className,
+      )}
     >
-      <span className="flex flex-col gap-[2px]">
-        {soundDots.map((row, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: static pattern
-          <span key={i} className="flex gap-[2px]">
-            {[...row].map((on, j) => (
-              <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: static pattern
-                key={j}
-                className={cn(
-                  "size-[2px]",
-                  playing && on === "1"
-                    ? cn("bg-text-hi", flicker[(i + j) % flicker.length])
-                    : "bg-white/20",
-                )}
-              />
-            ))}
-          </span>
+      <span aria-hidden="true" className="flex h-3.5 items-center gap-[2.5px]">
+        {wave.map((bar) => (
+          <span
+            key={bar.anim}
+            className={cn(
+              "h-full w-[2.5px] rounded-full bg-current transition-[scale] duration-300 ease-out",
+              playing ? cn(bar.anim, "motion-reduce:animate-none") : bar.rest,
+            )}
+          />
         ))}
-      </span>
-      <span className="font-mono text-[11px] font-bold tracking-label text-text-hi">
-        SOM [{playing ? "LIGADO" : "DESLIGADO"}]
       </span>
     </button>
   );

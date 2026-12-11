@@ -16,12 +16,19 @@ import { useEffect, useRef, useState } from "react";
  * so it never spills onto the rest of the page. After leaving, it shrinks
  * away inside the element it just left.
  *
+ * Performance: the per-frame loop only writes transforms (compositor work).
+ * Hover is read from pointerover events instead of hit-testing every move,
+ * the clip is recomputed only when the host or the scroll position changes,
+ * the loop stops once the ball is at rest, and the idle breathing is a CSS
+ * animation, so nothing runs in JavaScript while the pointer is still.
+ *
  * Only runs on devices with a fine pointer that can hover. With reduced
  * motion the ball sits right on the pointer, with no lag or stretch.
  */
 export function LiquidCursor({ size = 104 }: { size?: number }) {
   const maskRef = useRef<HTMLDivElement>(null);
   const ballRef = useRef<HTMLDivElement>(null);
+  const breatheRef = useRef<HTMLDivElement>(null);
   const blobRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   const [label, setLabel] = useState("");
@@ -39,9 +46,10 @@ export function LiquidCursor({ size = 104 }: { size?: number }) {
     if (!enabled) return;
     const mask = maskRef.current;
     const ball = ballRef.current;
+    const breathe = breatheRef.current;
     const blob = blobRef.current;
     const text = labelRef.current;
-    if (!mask || !ball || !blob || !text) return;
+    if (!mask || !ball || !breathe || !blob || !text) return;
 
     // Hides the native cursor over [data-cursor] only while this is mounted.
     document.documentElement.dataset.liquidCursor = "";
@@ -61,67 +69,92 @@ export function LiquidCursor({ size = 104 }: { size?: number }) {
     let frame = 0;
     let last = performance.now();
     let current: string | null = null;
-    // Idle breathing: time spent still (ms), its 0..1 blend and the clock.
-    let idleFor = 0;
-    let idleMix = 0;
-    let clock = 0;
+    let breathing = false;
     // The element the ball is clipped to: the hovered one, or the one it is
     // shrinking out of. Its corner radius is read once per element.
     let clipHost: HTMLElement | null = null;
     let clipRadius = 0;
+    let clipValue = "";
 
     const HIDDEN = "inset(50%)";
+    const setClip = (value: string) => {
+      if (value === clipValue) return;
+      clipValue = value;
+      mask.style.clipPath = value;
+    };
+    /** Reads layout, so only call on host change, scroll or resize. */
     const clipTo = () => {
-      if (!clipHost) {
-        mask.style.clipPath = HIDDEN;
-        return;
-      }
+      if (!clipHost) return setClip(HIDDEN);
       const r = clipHost.getBoundingClientRect();
       const right = document.documentElement.clientWidth - r.right;
       const bottom = document.documentElement.clientHeight - r.bottom;
-      mask.style.clipPath = `inset(${r.top}px ${right}px ${bottom}px ${r.left}px round ${clipRadius}px)`;
+      setClip(
+        `inset(${r.top}px ${right}px ${bottom}px ${r.left}px round ${clipRadius}px)`,
+      );
     };
 
-    const hit = (x: number, y: number) => {
-      const el = document.elementFromPoint(x, y);
-      const host = el?.closest<HTMLElement>("[data-cursor]");
+    const setBreathing = (on: boolean) => {
+      if (on === breathing) return;
+      breathing = on;
+      if (on) breathe.dataset.breathing = "";
+      else delete breathe.dataset.breathing;
+    };
+
+    /** Point the cursor at `host` (or nothing). */
+    const enter = (host: HTMLElement | null) => {
       const next = host?.dataset.cursor ?? null;
       if (host && host !== clipHost) {
         clipHost = host;
         clipRadius =
           Number.parseFloat(getComputedStyle(host).borderTopLeftRadius) || 0;
+        clipTo();
       }
-      if (next !== current) {
-        current = next;
-        if (next) setLabel(next);
-        show.to = next ? 1 : 0;
-        if (next && !placed) {
-          // First appearance: start at the pointer, not flying in.
-          pos.x = target.x;
-          pos.y = target.y;
-          placed = true;
-        }
-        if (!next) placed = false;
-        start();
+      if (next === current) return;
+      current = next;
+      if (next) setLabel(next);
+      show.to = next ? 1 : 0;
+      if (next && !placed) {
+        // First appearance: start at the pointer, not flying in.
+        pos.x = target.x;
+        pos.y = target.y;
+        placed = true;
       }
+      if (!next) placed = false;
+      start();
     };
 
-    const onMove = (e: PointerEvent) => {
+    const onOver = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
       target.x = e.clientX;
       target.y = e.clientY;
-      hit(e.clientX, e.clientY);
-      start();
+      enter(
+        (e.target as Element | null)?.closest<HTMLElement>("[data-cursor]") ??
+          null,
+      );
     };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      target.x = e.clientX;
+      target.y = e.clientY;
+      if (current) start();
+    };
+    // Scrolling moves content under a still pointer, so hit-test once per
+    // frame while scrolling and keep the clip glued to the card.
+    let scrollQueued = false;
     const onScroll = () => {
-      hit(target.x, target.y);
-      start();
+      if (scrollQueued || target.x < -900) return;
+      scrollQueued = true;
+      requestAnimationFrame(() => {
+        scrollQueued = false;
+        const el = document.elementFromPoint(target.x, target.y);
+        enter(el?.closest<HTMLElement>("[data-cursor]") ?? null);
+        if (clipHost) clipTo();
+      });
     };
-    const onLeave = () => {
-      current = null;
-      show.to = 0;
-      placed = false;
-      start();
+    const onResize = () => {
+      if (clipHost) clipTo();
     };
+    const onLeave = () => enter(null);
 
     const spring = (
       s: { v: number; vel: number },
@@ -174,58 +207,53 @@ export function LiquidCursor({ size = 104 }: { size?: number }) {
         spring(show, show.to, 0.2, 0.5, t);
       }
 
-      // Idle breathing fades in after ~250ms of rest and out on movement.
-      const resting =
-        speed < 0.3 &&
-        Math.abs(target.x - pos.x) + Math.abs(target.y - pos.y) < 1;
-      idleFor = resting ? idleFor + t * 16.667 : 0;
-      const idleTo =
-        reduced.matches || show.to === 0
-          ? 0
-          : Math.min(Math.max((idleFor - 250) / 700, 0), 1);
-      idleMix += (idleTo - idleMix) * Math.min(1, 0.08 * t);
-      clock += (t * 16.667) / 1000;
-      const w = 2.1; // ~3s cycle
-      const breatheX = 1 + 0.02 * idleMix * Math.sin(clock * w);
-      const breatheY = 1 + 0.02 * idleMix * Math.sin(clock * w + 2.2);
-
       const s = Math.max(show.v, 0);
       const deg = (angle * 180) / Math.PI;
       ball.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
-      blob.style.transform = `rotate(${deg}deg) scale(${stretch.v * s * breatheX}, ${squash.v * s * breatheY}) rotate(${-deg}deg)`;
+      blob.style.transform = `rotate(${deg}deg) scale(${stretch.v * s}, ${squash.v * s}) rotate(${-deg}deg)`;
       // Label trails the ball in and leads it out: fades and rises 4px.
       const fade = Math.min(Math.max((s - 0.6) / 0.35, 0), 1);
       text.style.opacity = String(fade);
       text.style.transform = `translateY(${(1 - fade) * 4}px) scale(${Math.min(s, 1)})`;
 
-      const settled =
-        show.to === 0 && Math.abs(show.v) < 0.001 && Math.abs(show.vel) < 0.001;
-      // While visible the loop keeps running for the idle breathing, except
-      // under reduced motion, where it stops once everything is at rest.
-      const still =
-        (reduced.matches || show.to === 0) &&
+      const atRest =
         speed < 0.01 &&
-        Math.abs(stretch.vel) + Math.abs(squash.vel) + Math.abs(show.vel) <
-          0.0005 &&
-        Math.abs(target.x - pos.x) + Math.abs(target.y - pos.y) < 0.1;
-      if (settled) clipHost = null;
-      clipTo();
-      frame = settled || still ? 0 : requestAnimationFrame(tick);
+        Math.abs(target.x - pos.x) + Math.abs(target.y - pos.y) < 0.1 &&
+        Math.abs(stretch.vel) +
+          Math.abs(squash.vel) +
+          Math.abs(show.vel) +
+          Math.abs(show.to - show.v) +
+          Math.abs(stretch.v - 1) +
+          Math.abs(squash.v - 1) <
+          0.002;
+      const hidden = show.to === 0 && s < 0.001;
+      // Idle breathing is a CSS animation, on only while the ball is still.
+      setBreathing(atRest && !hidden && !reduced.matches);
+      if (hidden && Math.abs(show.vel) < 0.001) {
+        clipHost = null;
+        setClip(HIDDEN);
+      }
+      frame = atRest || hidden ? 0 : requestAnimationFrame(tick);
     };
 
     const start = () => {
+      setBreathing(false);
       if (frame) return;
       last = performance.now();
       frame = requestAnimationFrame(tick);
     };
 
+    window.addEventListener("pointerover", onOver, { passive: true });
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener("pointerover", onOver);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       delete document.documentElement.dataset.liquidCursor;
     };
@@ -242,11 +270,12 @@ export function LiquidCursor({ size = 104 }: { size?: number }) {
     >
       <div
         ref={ballRef}
-        className="absolute top-0 left-0"
+        className="absolute top-0 left-0 will-change-transform"
         style={{ transform: "translate3d(-999px, -999px, 0)" }}
       >
         <div
-          className="absolute -translate-1/2"
+          ref={breatheRef}
+          className="absolute -translate-1/2 data-breathing:animate-[breathe_3s_ease-in-out_infinite]"
           style={{ width: size, height: size }}
         >
           <div

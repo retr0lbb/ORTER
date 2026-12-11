@@ -1,4 +1,3 @@
-import { Contact } from "@/components/sections/contact";
 import { Faq } from "@/components/sections/faq";
 import { Footer } from "@/components/sections/footer";
 import { Hero } from "@/components/sections/hero";
@@ -16,7 +15,6 @@ export default function Home() {
         <Projects />
         <HowWeWork />
         <Faq />
-        <Contact />
       </main>
       <Footer />
     </SoundProvider>

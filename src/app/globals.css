@@ -153,3 +153,21 @@
     transform: scaleY(1);
   }
 }
+
+/* Liquid cursor idle breathing: ±2%, the two axes out of step. Uses the
+   `scale` property so it stacks with the wrapper's centering `translate`. */
+@keyframes breathe {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  25% {
+    scale: 1.02 0.986;
+  }
+  50% {
+    scale: 1 1.012;
+  }
+  75% {
+    scale: 0.982 1;
+  }
+}
